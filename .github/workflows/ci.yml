@@ -12,22 +12,41 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [14, 15]
+        node-version: [18.x]
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@v3
 
     - name: Setup Node.js
-      uses: actions/setup-node@v2
+      uses: actions/setup-node@v3
       with:
         node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Show node/npm versions
+      run: |
+        node -v
+        npm -v
+
+    - name: Install build tools (if needed)
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update && sudo apt-get install -y build-essential python3
 
     - name: Install dependencies
-      run: npm install
+      run: npm ci --prefer-offline --no-audit --progress=false
 
     - name: Run tests
       run: npm test
 
-    - name: Generate documentation
-      run: npm run generate-docs
+    - name: Generate documentation (if script exists)
+      run: npm run generate-docs --if-present
+
+    - name: Upload test results (optional)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-logs
+        path: |
+          ./test-results || true
